@@ -55,7 +55,9 @@ export class SolarCalculator {
         // Pre-compute slowly-varying orbital elements with higher-order terms (as in the Vala reference)
         const baseDaysSq = baseDays * baseDays;
         const baseDaysCb = baseDaysSq * baseDays;
-        const obliquityDeg = 23.439291111 - 3.560347e-7 * baseDays - 1.2285e-16 * baseDaysSq + 1.0335e-20 * baseDaysCb;
+        const omegaRad = (125.04 - 0.05295376 * baseDays) * DEG2RAD;
+        const obliquityDeg = 23.439291111 + 0.00256 * Math.cos(omegaRad)
+            - 3.560347e-7 * baseDays - 1.2285e-16 * baseDaysSq + 1.0335e-20 * baseDaysCb;
         const obliquitySin = Math.sin(obliquityDeg * DEG2RAD);
         const obliquityCos = Math.cos(obliquityDeg * DEG2RAD);
         const eclipticC1 = 1.914602 - 1.3188e-7 * baseDays - 1.049e-14 * baseDaysSq;
@@ -179,16 +181,24 @@ export class LunarCalculator {
                 - 0.1143 * Math.sin(2 * F)
                 + 0.0588 * Math.sin(2 * D - 2 * Mm)
                 + 0.0572 * Math.sin(2 * D - M - Mm)
-                + 0.0533 * Math.sin(2 * D + Mm);
+                + 0.0533 * Math.sin(2 * D + Mm)
+                + 0.0458 * Math.sin(2 * D - M)
+                - 0.0409 * Math.sin(M - Mm)
+                - 0.0347 * Math.sin(D)
+                - 0.0304 * Math.sin(M + Mm);
 
             const eclLat = 5.1282 * Math.sin(F)
                 + 0.2806 * Math.sin(Mm + F)
                 + 0.2777 * Math.sin(Mm - F)
-                + 0.1732 * Math.sin(2 * D - F);
+                + 0.1732 * Math.sin(2 * D - F)
+                + 0.0554 * Math.sin(2 * D - Mm + F)
+                + 0.0463 * Math.sin(2 * D - Mm - F)
+                + 0.0326 * Math.sin(2 * D + F);
 
             const dist = 385000.6 - 20905.0 * Math.cos(Mm) - 3699.0 * Math.cos(2 * D - Mm) - 2956.0 * Math.cos(2 * D)
                 - 570.0 * Math.cos(2 * Mm) + 246.0 * Math.cos(2 * D - 2 * Mm) - 205.0 * Math.cos(2 * D - M)
-                - 171.0 * Math.cos(2 * D + Mm) - 152.0 * Math.cos(2 * D - M - Mm);
+                - 171.0 * Math.cos(2 * D + Mm) - 152.0 * Math.cos(2 * D - M - Mm)
+                - 129.6 * Math.cos(M - Mm) + 108.7 * Math.cos(D) + 104.8 * Math.cos(M + Mm);
             
             const parallaxSin = 6378.137 / dist;
             const lambdaMoon = eclLon * DEG2RAD;
