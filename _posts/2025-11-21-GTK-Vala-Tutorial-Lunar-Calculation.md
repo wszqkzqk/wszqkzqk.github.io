@@ -136,7 +136,7 @@ $$
 
 这是月球算法中最繁琐的部分。月球的**地心黄经 ($\lambda$)** 和 **地心黄纬 ($\beta$)** 是通过在平均位置上叠加一系列周期性摄动项得到的。这些项反映了太阳引力对月球轨道的各种拉扯效应（如出差、二均差等）。
 
-我们的代码实现选取了影响最大的几项：
+本文保留 Meeus 表中的前 13 个黄经项、7 个黄纬项和 11 个距离项。这些周期项具有统一的三角函数形式，在保持公式简洁和计算高效的同时，能够充分描述月球运动中的主要摄动：
 
 **黄经修正 ($\Sigma_l$)**：
 
@@ -150,7 +150,9 @@ $$
 &- 0.1143 \sin(2F) \quad (\text{黄道差：轨道倾角投影}) \\
 &+ 0.0588 \sin(2D - 2M') \quad (\text{出差二阶项}) \\
 &+ 0.0572 \sin(2D - M - M') \quad (\text{地球离心率导致出差的周年变化}) \\
-&+ 0.0533 \sin(2D + M') \quad (\text{出差变体})
+&+ 0.0533 \sin(2D + M') \quad (\text{出差变体}) \\
+&+ 0.0458 \sin(2D - M) - 0.0409 \sin(M - M') \\
+&- 0.0347 \sin(D) - 0.0304 \sin(M + M')
 \end{aligned}
 $$
 
@@ -167,7 +169,9 @@ $$
 \Sigma_b = &+ 5.1282 \sin(F) \\
 &+ 0.2806 \sin(M' + F) \\
 &+ 0.2777 \sin(M' - F) \\
-&+ 0.1732 \sin(2D - F)
+&+ 0.1732 \sin(2D - F) \\
+&+ 0.0554 \sin(2D - M' + F) \\
+&+ 0.0463 \sin(2D - M' - F) + 0.0326 \sin(2D + F)
 \end{aligned}
 $$
 
@@ -210,6 +214,7 @@ r_{geo} = &\, 385000.6 \quad (\text{时间平均距离}) \\
 &- 205.0 \cos(2D - M) \quad (\text{地球离心率导致二均差的周年变化}) \\
 &- 171.0 \cos(2D + M') \quad (\text{出差变体}) \\
 &- 152.0 \cos(2D - M - M') \quad (\text{地球离心率导致出差的周年变化}) \\
+&- 129.6 \cos(M - M') + 108.7 \cos(D) + 104.8 \cos(M + M')
 \end{aligned}
 $$
 
@@ -365,20 +370,20 @@ chmod +x lunarcalc.vala
 
 | 地点 | 样本数 | 高度角 RMSD (°) | 距离 RMSD (km) | 月相 RMSD |
 | :--- | ---: | ---: | ---: | ---: |
-| 北京 | 885,360 | 0.059 | 166 | 0.0033 |
-| 重庆 | 885,360 | 0.059 | 166 | 0.0036 |
-| 新加坡 | 885,360 | 0.060 | 166 | 0.0040 |
-| 悉尼 | 885,360 | 0.059 | 166 | 0.0035 |
-| 斯德哥尔摩 | 885,360 | 0.059 | 166 | 0.0025 |
-| 南极点 | 885,360 | 0.059 | 166 | 0.0017 |
+| 北京 | 885,360 | 0.0215 | 88.29 | 0.0032 |
+| 重庆 | 885,360 | 0.0225 | 88.29 | 0.0036 |
+| 新加坡 | 885,360 | 0.0240 | 88.30 | 0.0040 |
+| 悉尼 | 885,360 | 0.0221 | 88.29 | 0.0035 |
+| 斯德哥尔摩 | 885,360 | 0.0197 | 88.29 | 0.0025 |
+| 南极点 | 885,360 | 0.0186 | 88.29 | 0.0017 |
 
 **整体统计汇总**（5,312,160 个样本点）：
 
 | 评估指标 | 均方根偏差 (RMSD) | 95% 分位数误差绝对值 (95% Abs) | 最大误差绝对值 (Max Abs) | 误差平均值 (Mean Error) |
 | :--- | ---: | ---: | ---: | ---: |
-| 高度角 (°) | 0.059 | 0.116 | 0.249 | $-1.10 \times 10^{-4}$ |
-| 地月距离 (km) | 166 | 319 | 523 | 0.0696 |
-| 月相 (照明度) | 0.0032 | 0.0065 | 0.0094 | $1.56 \times 10^{-4}$ |
+| 高度角 (°) | 0.0215 | 0.0428 | 0.1184 | $-1.08 \times 10^{-4}$ |
+| 地月距离 (km) | 88.29 | 169.61 | 363.45 | 0.0693 |
+| 月相 (照明度) | 0.0032 | 0.0065 | 0.0090 | $6.83 \times 10^{-6}$ |
 
 | [![#~/img/astronomy/lunar/lunar-error-histograms.svg](/img/astronomy/lunar/lunar-error-histograms.svg)](/img/astronomy/lunar/lunar-error-histograms.svg) |
 | :---: |
@@ -386,17 +391,15 @@ chmod +x lunarcalc.vala
 | [![#~/img/astronomy/lunar/lunar-error-abs-histograms.svg](/img/astronomy/lunar/lunar-error-abs-histograms.svg)](/img/astronomy/lunar/lunar-error-abs-histograms.svg) |
 | 误差绝对值分布直方图 |
 
-数据表明，本算法在极低的计算负载下实现了优异的精度平衡。从各地点的结果可以看出，高度角误差在不同纬度间几乎一致（均约 0.059°），与地理纬度没有明显相关性。这说明残差主要来源于截断的地心黄经/黄纬级数本身，而非站心坐标转换中的投影效应。程序的具体表现如下：
+验证结果表明，算法的高度角 RMSD 为 **0.02147°**，站心距离 RMSD 为 **88.29 km**。各地点的高度角 RMSD 均在 0.0186°–0.0240° 之间，说明这一精度水平并不依赖于某一特定纬度。残差主要来自其余被省略的高阶摄动项。
 
-* 0.06° 的高度角误差仅相当于满月视直径（约 0.5°）的八分之一，这意味着在绝大多数时间里，程序计算出的月球位置依然落在实际月球的轮廓范围内，在肉眼观测或广角摄影中几乎无法察觉差异
-* 166 km 的距离误差（相对误差约 0.04%）完全不影响对"超级月亮"等视直径变化的判断
-* 0.32% 的月相误差更是远超人眼辨识极限
+计算实现保持轻量，实测每天 1440 个采样点的 Vala 计算耗时约为 **0.60 ms**，无需额外数组、迭代或外部星历。高度角误差约为满月视直径的二十四分之一，距离误差约为地月平均距离的 0.023%，月相 RMSD 约为 0.32 个百分点，能够满足赏月规划和摄影构图等应用的需求。
 
 这证明本程序虽然简化了部分微小摄动项，但依然能在摄影构图、赏月规划及科普演示等场景中，提供与专业天文年历无异的使用体验。
 
 ## 总结
 
-通过上述步骤，我们用 Vala 实现了一个精度相当可观的月球位置计算器。虽然为了代码简洁性，我们省略了 ELP-2000 理论中数以千计的微小摄动项，但保留的主项足以满足一般天文观测和摄影的需求。
+通过上述步骤，我们用 Vala 实现了一个精度相当可观的月球位置计算器。虽然为了代码简洁性，我们仍省略了 ELP-2000 理论中数以千计的微小摄动项，但保留的 13 个黄经项、7 个黄纬项和 11 个距离项已经形成统一且轻量的实现。JavaScript 在线版使用相同的周期项和站心转换，因此桌面程序、在线计算器与本文数据采用同一套算法。
 
 这个案例再次证明，Vala 凭借其 C 语言级别的性能和现代化的语法，非常适合处理此类包含大量复杂三角函数运算的科学计算任务，再加上 GTK4 和 LibAdwaita 的生态加持，我们可以轻松地将这些后台计算与流畅的 UI 交互结合起来，实时展现天体的奥秘。
 
@@ -922,12 +925,19 @@ public class LunarCalc : Adw.Application {
                 - 0.1143 * Math.sin (2 * moon_argument_of_latitude_rad)
                 + 0.0588 * Math.sin (2 * mean_elongation_rad - 2 * moon_mean_anomaly_rad)
                 + 0.0572 * Math.sin (2 * mean_elongation_rad - sun_mean_anomaly_rad - moon_mean_anomaly_rad)
-                + 0.0533 * Math.sin (2 * mean_elongation_rad + moon_mean_anomaly_rad);
+                + 0.0533 * Math.sin (2 * mean_elongation_rad + moon_mean_anomaly_rad)
+                + 0.0458 * Math.sin (2 * mean_elongation_rad - sun_mean_anomaly_rad)
+                - 0.0409 * Math.sin (sun_mean_anomaly_rad - moon_mean_anomaly_rad)
+                - 0.0347 * Math.sin (mean_elongation_rad)
+                - 0.0304 * Math.sin (sun_mean_anomaly_rad + moon_mean_anomaly_rad);
 
             double geocentric_ecliptic_latitude_deg = 5.1282 * Math.sin (moon_argument_of_latitude_rad)
                 + 0.2806 * Math.sin (moon_mean_anomaly_rad + moon_argument_of_latitude_rad)
                 + 0.2777 * Math.sin (moon_mean_anomaly_rad - moon_argument_of_latitude_rad)
-                + 0.1732 * Math.sin (2 * mean_elongation_rad - moon_argument_of_latitude_rad);
+                + 0.1732 * Math.sin (2 * mean_elongation_rad - moon_argument_of_latitude_rad)
+                + 0.0554 * Math.sin (2 * mean_elongation_rad - moon_mean_anomaly_rad + moon_argument_of_latitude_rad)
+                + 0.0463 * Math.sin (2 * mean_elongation_rad - moon_mean_anomaly_rad - moon_argument_of_latitude_rad)
+                + 0.0326 * Math.sin (2 * mean_elongation_rad + moon_argument_of_latitude_rad);
 
             double geocentric_dist_km = 385000.6
                 - 20905.0 * Math.cos (moon_mean_anomaly_rad)
@@ -937,7 +947,10 @@ public class LunarCalc : Adw.Application {
                 + 246.0 * Math.cos (2 * mean_elongation_rad - 2 * moon_mean_anomaly_rad)
                 - 205.0 * Math.cos (2 * mean_elongation_rad - sun_mean_anomaly_rad)
                 - 171.0 * Math.cos (2 * mean_elongation_rad + moon_mean_anomaly_rad)
-                - 152.0 * Math.cos (2 * mean_elongation_rad - sun_mean_anomaly_rad - moon_mean_anomaly_rad);
+                - 152.0 * Math.cos (2 * mean_elongation_rad - sun_mean_anomaly_rad - moon_mean_anomaly_rad)
+                - 129.6 * Math.cos (sun_mean_anomaly_rad - moon_mean_anomaly_rad)
+                + 108.7 * Math.cos (mean_elongation_rad)
+                + 104.8 * Math.cos (sun_mean_anomaly_rad + moon_mean_anomaly_rad);
 
             double parallax_sin = 6378.137 / geocentric_dist_km;
 
