@@ -243,7 +243,7 @@ drawing_area.set_draw_func (draw_sun_angle_chart);
 
 ### 太阳参数计算
 
-> 本程序使用基于 **Meeus** 在 **《天文算法》** (*Astronomical Algorithms*) 一书中提出的实现，能在不依赖大型星历表的情况下，达到很不错的精度。笔者进行了实测：分散选取南北半球低中高纬度共6个不同的代表性位置，在 1975-2075 的 100 年间，测试其中每个整时刻的高度角计算值与公认高精度的专业天文库 [Astropy](https://github.com/astropy/astropy) 的结果的误差，测试数据点高达 5,312,160 个。测试发现整体上**高度角**基本不存在系统性的偏差，**RMSD 仅 0.0030°**，95% 的误差绝对值不超过 0.0058°，如广泛此的数据中最大误差绝对值也仅为 0.0121°。对于**站心距离**计算，**RMSD 为 2804 km**，95% 的误差绝对值为 5332 km，最大误差绝对值为 7611 km，主要是金星、木星等行星的较长周期的摄动所致。考虑到太阳距离地球约 1.5 亿公里，这样的误差已经非常小了，足以满足绝大多数业余天文观测和日常应用的需求。
+> 本程序使用基于 **Meeus** 在 **《天文算法》** (*Astronomical Algorithms*) 一书中提出的实现，能在不依赖大型星历表的情况下，达到很不错的精度。笔者进行了实测：分散选取南北半球低中高纬度共6个不同的代表性位置，在 1975-2075 的 100 年间，测试其中每个整时刻的高度角计算值与公认高精度的专业天文库 [Astropy](https://github.com/astropy/astropy) 的结果的误差，测试数据点高达 5,312,160 个。当前实现包含站心视差和章动黄赤交角修正，整体上**高度角**基本不存在系统性的偏差，**RMSD 仅 0.0028°**，95% 的误差绝对值不超过 0.0056°，在如此广泛的数据中最大误差绝对值也仅为 0.0122°。对于**站心距离**计算，**RMSD 为 2804 km**，95% 的误差绝对值为 5332 km，最大误差绝对值为 7611 km，主要是金星、木星等行星的较长周期的摄动所致。考虑到太阳距离地球约 1.5 亿公里，这样的误差已经非常小了，足以满足绝大多数业余天文观测和日常应用的需求。
 > 如果你对算法的理论背景、实现细节及其在 Vala 语言中的最佳实践感兴趣，请移步阅读笔者的续篇教程：**[Vala 数值计算实践：高精度太阳位置算法](https://wszqkzqk.github.io/2025/10/08/GTK-Vala-Tutorial-Advanced-Solar-Calculation/)**。
 
 `generate_sun_angles` 函数是应用计算的核心。笔者在此实现了 Meeus 算法的等价变体，通过精确的天体力学模型计算太阳位置。这个算法较简单，但具有很高的精度，适合我们这个应用的需求。
@@ -251,7 +251,7 @@ drawing_area.set_draw_func (draw_sun_angle_chart);
 |[![#~/img/astronomy/solar/solar_signed_error_histograms.svg](/img/astronomy/solar/solar_signed_error_histograms.svg)](/img/astronomy/solar/solar_signed_error_histograms.svg)|
 |:----:|
 |[![#~/img/astronomy/solar/solar_error_histograms.svg](/img/astronomy/solar/solar_error_histograms.svg)](/img/astronomy/solar/solar_error_histograms.svg)|
-| 本程序实现的 Meeus 算法相对专业天文库 Astropy 的误差分布直方图 |
+| 当前 Meeus 实现（含站心视差与章动黄赤交角修正）相对 Astropy 的误差分布直方图 |
 
 #### 时间基准：从 J2000.0 历元起算的天数
 
@@ -269,7 +269,14 @@ double base_days_from_epoch = julian_date - 730120.5; // 当天 00:00 UTC 到 J2
 地球自转轴相对黄道的倾角，随时间微小变化：
 
 $$
-\epsilon_\text{degrees} = 23.439291111 - 0.0000003560347 d - 1.2285 \times 10^{-16} d^2 + 1.0335 \times 10^{-20} d^3
+\epsilon_{0,\text{degrees}} = 23.439291111 - 0.0000003560347 d - 1.2285 \times 10^{-16} d^2 + 1.0335 \times 10^{-20} d^3
+$$
+
+当前实现还加入章动黄赤交角修正。为与其他轨道参数保持一致，节点角也直接使用以天为单位的系数：
+
+$$
+\Omega = 125.04^\circ - 0.05295376d, \qquad
+\epsilon = \epsilon_0 + 0.00256^\circ \cos(\Omega)
 $$
 
 #### 轨道参数：平黄经 ($L$) 和平近点角 ($M$)
@@ -359,7 +366,7 @@ double geocentric_parallax_deg = 0.00244 * elevation_cos;
 sun_angles[i] = Math.asin (elevation_sin) * RAD2DEG - geocentric_parallax_deg;
 ```
 
-如果不加这一修正，在上文的误差分布直方图中，RMSD 会从 0.0030° 增加到约 0.0036°，且误差平均值与分布中心将会偏离至 0.0020° 左右，在本程序的精度下十分明显。
+如果去掉站心视差修正，RMSD 会从当前的 0.0028° 增加到约 0.0036°，且误差平均值与分布中心将会偏离至 0.0020° 左右，在本程序的精度下十分明显。
 
 #### 大气折射修正 (Atmospheric Refraction Correction)
 
@@ -1084,10 +1091,12 @@ public class SolarCalc : Adw.Application {
         double cos_lat = Math.cos (latitude_rad);
         // Base days from J2000.0 epoch (GLib's Julian Date is days since 0001-01-01 12:00 UTC)
         double base_days_from_epoch = julian_date - 730120.5; // julian_date's 00:00 UTC to 2000-01-01 12:00 UTC
-        // Pre-compute obliquity with higher-order terms (changes very slowly)
+        // True obliquity, including nutation
         double base_days_sq = base_days_from_epoch * base_days_from_epoch;
         double base_days_cb = base_days_sq * base_days_from_epoch;
-        double obliquity_deg = 23.439291111 - 3.560347e-7 * base_days_from_epoch - 1.2285e-16 * base_days_sq + 1.0335e-20 * base_days_cb;
+        double omega_rad = (125.04 - 0.05295376 * base_days_from_epoch) * DEG2RAD;
+        double obliquity_deg = 23.439291111 + 0.00256 * Math.cos (omega_rad)
+            - 3.560347e-7 * base_days_from_epoch - 1.2285e-16 * base_days_sq + 1.0335e-20 * base_days_cb;
         double obliquity_sin = Math.sin (obliquity_deg * DEG2RAD);
         double obliquity_cos = Math.cos (obliquity_deg * DEG2RAD);
         double ecliptic_c1 = 1.914602 - 1.3188e-7 * base_days_from_epoch - 1.049e-14 * base_days_sq;

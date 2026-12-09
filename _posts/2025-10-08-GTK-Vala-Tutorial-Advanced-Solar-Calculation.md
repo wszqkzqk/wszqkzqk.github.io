@@ -62,18 +62,20 @@ double base_days_from_epoch = julian_date - 730120.5;
 
 ### 黄赤交角 (Obliquity of the Ecliptic, $\epsilon$)
 
-地球自转轴相对于其公转轨道（黄道）的倾角。它随时间微小变化，Meeus 给出了一个拟合的多项式：
+地球自转轴相对于其公转轨道（黄道）的倾角。它随时间微小变化，Meeus 给出了平黄赤交角的拟合多项式：
 
 $$
-\epsilon (\text{deg}) = 23.439291111 - 0.0000003560347 d - 1.2285 \times 10^{-16} d^2 + 1.0335 \times 10^{-20} d^3
+\epsilon_0 (\text{deg}) = 23.439291111 - 0.0000003560347 d - 1.2285 \times 10^{-16} d^2 + 1.0335 \times 10^{-20} d^3
 $$
 
-其中 `d` 是从 J2000.0 起算的天数。在 Vala 中实现为：
+其中 `d` 是从 J2000.0 起算的天数。当前实现进一步加入章动黄赤交角修正，节点角也直接使用以天为单位的系数：$\Omega = 125.04^\circ - 0.05295376d$，真黄赤交角为 $\epsilon = \epsilon_0 + 0.00256^\circ \cos(\Omega)$。在 Vala 中实现为：
 
 ```vala
 double base_days_sq = base_days_from_epoch * base_days_from_epoch;
 double base_days_cb = base_days_sq * base_days_from_epoch;
-double obliquity_deg = 23.439291111 - 3.560347e-7 * base_days_from_epoch - 1.2285e-16 * base_days_sq + 1.0335e-20 * base_days_cb;
+double omega_rad = (125.04 - 0.05295376 * base_days_from_epoch) * DEG2RAD;
+double obliquity_deg = 23.439291111 + 0.00256 * Math.cos (omega_rad)
+    - 3.560347e-7 * base_days_from_epoch - 1.2285e-16 * base_days_sq + 1.0335e-20 * base_days_cb;
 double obliquity_sin = Math.sin (obliquity_deg * DEG2RAD);
 double obliquity_cos = Math.cos (obliquity_deg * DEG2RAD);
 ```
@@ -248,7 +250,7 @@ $$
 |:----:|
 | 视差修正前的 Meeus 算法误差分布直方图 |
 |[![#~/img/astronomy/solar/solar-meeus_error_histogram.svg](/img/astronomy/solar/solar-meeus_error_histogram.svg)](/img/astronomy/solar/solar-meeus_error_histogram.svg)|
-| 视差修正后的 Meeus 算法误差分布直方图 |
+| 同时包含站心视差与章动黄赤交角修正的 MeeusPE 误差分布直方图 |
 
 在加入地心视差修正前，可以在图上明显看到分布峰值在 0.0020° 而不是 0°；加入修正后，误差分布则基本关于 0° 对称，显著提升了计算的准确性。
 
@@ -316,7 +318,22 @@ double distance_au = (1.0 - eccentricity * eccentricity) / (1.0 + eccentricity *
 
 一个常见的近似是假设太阳赤纬和均时差在一天之内是恒定的，取正午时刻的值，然后直接解算日出/日落时角。然而，太阳的赤纬和均时差在一天中是持续变化的，尤其是在高纬度地区或对精度要求高的场景下，这种简化会引入不可忽略的误差，**与笔者使用的 Meeus 算法精度不匹配**，因此笔者并没有这样使用。
 
-需要注意的是，在计算日出日落时，我们通常**不单独计算地心视差**。这是因为日出日落的标准定义通常已经包含了一个综合的修正角（如 -0.833°），它涵盖了太阳半径（约 0.266°）、大气折射（约 0.566°）以及微小的视差修正。此外，大气折射受温度、气压影响极大，其不确定性远大于视差修正，因此在允许用户调节地平线修正角（Horizon Angle）的算法中，将视差视为常数合并处理是合理的做法。
+传统的日出日落修正角（如 $-0.833^\circ$）主要涵盖太阳半径（约 $0.266^\circ$）和大气折射（约 $0.566^\circ$）。当前实现进一步显式处理站心视差：用户输入的折射修正角仍表示站心地平线角，而在反解地心时角前，先作如下一阶近似转换：
+
+$$
+\alpha_\text{geo} \approx \alpha_\text{topo} + 0.00244^\circ \cos(\alpha_\text{topo})
+$$
+
+其中 $0.00244^\circ$ 约为 $8.794$ 角秒，对应太阳的地平视差。这样无需引入完整的站心向量计算，也能消除地心公式与地表观测之间的系统差异。
+
+当前实现还加入了章动对黄赤交角的修正。设 $d$ 为从 J2000.0 起算的天数，则：
+
+$$
+\Omega = 125.04^\circ - 0.05295376d, \qquad
+\varepsilon = \varepsilon_0 + 0.00256^\circ \cos(\Omega)
+$$
+
+光行差和章动黄经也曾纳入组合验证，但它们在普通纬度高度角和百年日出日落测试中没有带来一致的收益，因此最终仅保留视差与上述章动黄赤交角修正。不同修正组合的完整对照结果见文末补充验证。
 
 为了获得更高的精度，笔者采用了一种**迭代逼近**的方法。其基本思想是：先用一个初始值（如正午的太阳参数）估算出大致的日出日落时间，然后用这个估算出的时间点重新计算更精确的太阳参数，再用新参数反过来修正日出日落时间，如此往复，直到结果收敛。
 
@@ -414,10 +431,12 @@ $$
         double cos_lat = Math.cos (latitude_rad);
         // Base days from J2000.0 epoch (GLib's Julian Date is days since 0001-01-01 12:00 UTC)
         double base_days_from_epoch = julian_date - 730120.5; // julian_date's 00:00 UTC to 2000-01-01 12:00 UTC
-        // Pre-compute obliquity with higher-order terms (changes very slowly)
+        // True obliquity, including nutation
         double base_days_sq = base_days_from_epoch * base_days_from_epoch;
         double base_days_cb = base_days_sq * base_days_from_epoch;
-        double obliquity_deg = 23.439291111 - 3.560347e-7 * base_days_from_epoch - 1.2285e-16 * base_days_sq + 1.0335e-20 * base_days_cb;
+        double omega_rad = (125.04 - 0.05295376 * base_days_from_epoch) * DEG2RAD;
+        double obliquity_deg = 23.439291111 + 0.00256 * Math.cos (omega_rad)
+            - 3.560347e-7 * base_days_from_epoch - 1.2285e-16 * base_days_sq + 1.0335e-20 * base_days_cb;
         double obliquity_sin = Math.sin (obliquity_deg * DEG2RAD);
         double obliquity_cos = Math.cos (obliquity_deg * DEG2RAD);
         double ecliptic_c1 = 1.914602 - 1.3188e-7 * base_days_from_epoch - 1.049e-14 * base_days_sq;
@@ -522,7 +541,7 @@ $$
 
 ### 日出日落时间及白昼时长计算
 
-该函数用于计算某地某一天的日出日落时间及白昼时长，完整程序见 [GitHub](https://github.com/wszqkzqk/FunValaGtkExamples/blob/master/daylengthadw.vala)：
+该函数用于计算某地某一天的日出日落时间及白昼时长，以下实现与当前 [sunrisesunset.vala](https://github.com/wszqkzqk/FunValaGtkExamples/blob/master/sunrisesunset.vala) 一致：
 
 ```vala
     /**
@@ -584,7 +603,7 @@ $$
     }
 
     /**
-     * Calculates day length, sunrise, and sunset times.
+     * Calculates sunrise and sunset times.
      * Based on Meeus's book "Astronomical Algorithms" (1998)
      *
      * @param latitude_rad Latitude in radians.
@@ -596,20 +615,25 @@ $$
      * @param sunrise_time Output parameter for sunrise time in local hours [0,24).
      * @param sunset_time Output parameter for sunset time in local hours [0,24).
      */
-    private void calculate_day_length (
+    private void calculate_sun_times (
         double latitude_rad, double longitude_deg, double timezone_offset_hrs, double julian_date, double horizon_angle_deg,
         out double day_length, out double sunrise_time, out double sunset_time
     ) {
         double sin_lat = Math.sin (latitude_rad);
         double cos_lat = Math.cos (latitude_rad);
-        double sin_horizon = Math.sin (horizon_angle_deg * DEG2RAD);
+        // Solar parallax: topocentric horizon to geocentric altitude
+        double geocentric_horizon_deg = horizon_angle_deg
+            + 0.00244 * Math.cos (horizon_angle_deg * DEG2RAD);
+        double sin_horizon = Math.sin (geocentric_horizon_deg * DEG2RAD);
 
         double base_days_from_epoch_utc_midnight = (julian_date - 730120.5) - timezone_offset_hrs / 24.0;
 
-        // Obliquity
+        // True obliquity, including nutation
         double base_days_sq = base_days_from_epoch_utc_midnight * base_days_from_epoch_utc_midnight;
         double base_days_cb = base_days_sq * base_days_from_epoch_utc_midnight;
-        double obliquity_deg = 23.439291111 - 3.560347e-7 * base_days_from_epoch_utc_midnight - 1.2285e-16 * base_days_sq + 1.0335e-20 * base_days_cb;
+        double omega_rad = (125.04 - 0.05295376 * base_days_from_epoch_utc_midnight) * DEG2RAD;
+        double obliquity_deg = 23.439291111 + 0.00256 * Math.cos (omega_rad)
+            - 3.560347e-7 * base_days_from_epoch_utc_midnight - 1.2285e-16 * base_days_sq + 1.0335e-20 * base_days_cb;
         double obliquity_sin = Math.sin (obliquity_deg * DEG2RAD);
         double obliquity_cos = Math.cos (obliquity_deg * DEG2RAD);
 
@@ -717,7 +741,7 @@ $$
         uint base_julian_date = date.get_julian ();
 
         for (int day = 0; day < total_days; day += 1) {
-            calculate_day_length (
+            calculate_sun_times (
                 latitude_rad, longitude, timezone_offset_hours, (double) (base_julian_date + day), horizon_angle,
                 out day_lengths[day], out sunrise_times[day], out sunset_times[day]
             );
@@ -734,7 +758,7 @@ $$
 为了全面评估本文所采用的 Meeus 算法的精度，并将其与其他常见算法进行横向对比，笔者编写了一个 Python 验证脚本。该脚本将以下几种算法的计算结果与业界公认的高精度方法——`astropy` 库的计算结果进行逐小时比较：
 
 1.  **Meeus 算法 (无视差修正)**：即 `generate_sun_angles_meeus`，这是 Meeus 算法的标准实现，但**未包含地心视差修正**。我们将看到，这会引入一个微小的系统误差。
-2.  **MeeusFixed 算法 (含视差修正)**：即 `generate_sun_angles_meeus_fixed`，在标准 Meeus 算法的基础上加入了地心视差修正项。这是本文 Vala 代码最终采用的完整高精度方案。
+2.  **MeeusPE 算法（视差＋章动黄赤交角）**：即 `generate_sun_angles_meeus_fixed`，在地心视差修正之外进一步加入章动黄赤交角修正。这是本文所有太阳高度与日出日落程序统一采用的方案。
 3.  **WikiImp (改进版维基百科算法)**：即 `generate_sun_angles_wiki_improved`，笔者基于 Wikipedia 的算法重新拟合了一组参数，引入了线性年份修正项。
 4.  **傅里叶级数近似算法 (旧版实现)**：即 `generate_sun_angles_fourier`，这是笔者早期使用的一种基于傅里叶级数拟合的简化算法。
 5.  **维基百科简化公式**：即 `generate_sun_angles_wikipedia`，实现了维基百科上提供的简化版太阳赤纬和均时差公式。
@@ -868,7 +892,7 @@ $$
 
 * 全时空覆盖：默认测试范围横跨 1975 年至 2075 年，取其中每个整点的数据，涵盖高中低纬度，从赤道（新加坡）到极点（南极），从东八区（北京）到零时区的所有典型地理位置，总共包含了 **5,312,160** 个数据点。
 * 数据驱动：计算均方根误差 (RMSD)、95% 分位数误差及最大绝对误差，并自动生成误差分布直方图 (SVG)。
-* 误差分布验证：脚本绘制了误差的频率直方分布。正是通过这个脚本的直方图分析，笔者成功捕捉到了早期算法中存在的 0.002° 地心视差系统性偏差，并验证了修正后的 MeeusFixed 算法已达到近乎完美的零系统偏差分布。
+* 误差分布验证：脚本绘制了误差的频率直方分布。正是通过这个脚本的直方图分析，笔者成功捕捉到了早期算法中存在的 0.002° 地心视差系统性偏差，并验证了修正后的 MeeusPE 算法已达到近乎完美的零系统偏差分布。
 
 > **代码说明**：在测试脚本中，`generate_sun_angles_meeus` 对应未加视差修正的 Meeus 算法，`generate_sun_angles_meeus_fixed` 对应加入了地心视差修正的完整版本。两者均使用 Meeus 原书参数。
 
@@ -966,7 +990,8 @@ def generate_sun_angles_meeus_fixed(latitude_deg, longitude_deg, timezone_offset
     base_days_from_epoch = julian_date - 730120.5
     base_days_sq = base_days_from_epoch ** 2
     base_days_cb = base_days_sq * base_days_from_epoch
-    obliquity_deg = 23.439291111 - 3.560347e-7 * base_days_from_epoch - 1.2285e-16 * base_days_sq + 1.0335e-20 * base_days_cb
+    omega_rad = (125.04 - 0.05295376 * base_days_from_epoch) * DEG2RAD
+    obliquity_deg = 23.439291111 + 0.00256 * np.cos(omega_rad) - 3.560347e-7 * base_days_from_epoch - 1.2285e-16 * base_days_sq + 1.0335e-20 * base_days_cb
     obliquity_sin = np.sin(obliquity_deg * DEG2RAD)
     obliquity_cos = np.cos(obliquity_deg * DEG2RAD)
     ecliptic_c1 = 1.914602 - 1.3188e-7 * base_days_from_epoch - 1.049e-14 * base_days_sq
@@ -1121,7 +1146,7 @@ def main():
     args = parser.parse_args()
     
     years = list(range(args.start_year, args.end_year + 1, args.interval))
-    methods = ['Meeus', 'Fourier', 'Wikipedia', 'WikiImp', 'MeeusFixed']
+    methods = ['Meeus', 'Fourier', 'Wikipedia', 'WikiImp', 'MeeusPE']
     
     # Initialize collections. 
     # Instead of storing averaged RMSDs, we store raw errors (diffs) to compute global RMSD correctly later.
@@ -1169,7 +1194,7 @@ def main():
         
         for year in years:
             print(f"\n--- Year: {year} ---")
-            print(f"| {'Mon(d)':<7} | {'Meeus RMSD':<12} | {'Fourier RMSD':<13} | {'Wiki RMSD':<11} | {'Wiki Imp RMSD':<14} | {'MeeusFixed RMSD':<15} |")
+            print(f"| {'Mon(d)':<7} | {'Meeus RMSD':<12} | {'Fourier RMSD':<13} | {'Wiki RMSD':<11} | {'Wiki Imp RMSD':<14} | {'MeeusPE RMSD':<15} |")
             print(f"|{'-'*9}|{'-'*14}|{'-'*15}|{'-'*13}|{'-'*16}|{'-'*17}|")
             
             # Temporary accumulators for the Year table summary
@@ -1194,7 +1219,7 @@ def main():
                         'Fourier': generate_sun_angles_fourier,
                         'Wikipedia': generate_sun_angles_wikipedia,
                         'WikiImp': generate_sun_angles_wiki_improved,
-                        'MeeusFixed': generate_sun_angles_meeus_fixed
+                        'MeeusPE': generate_sun_angles_meeus_fixed
                     }
                     
                     results = {}
@@ -1265,7 +1290,7 @@ def main():
     print(f"\n{'='*80}")
     print("STATISTICS BY MONTH (Scientific RMSD across all years/locs)")
     print(f"{'='*80}")
-    print(f"| {'Month':<5} | {'Meeus':<10} | {'Fourier':<10} | {'Wiki':<10} | {'WikiImp':<10} | {'MeeusFix':<10} |")
+    print(f"| {'Month':<5} | {'Meeus':<10} | {'Fourier':<10} | {'Wiki':<10} | {'WikiImp':<10} | {'MeeusPE':<10} |")
     print(f"|{'-'*7}|{'-'*12}|{'-'*12}|{'-'*12}|{'-'*12}|{'-'*12}|")
     for mon in range(12):
         row_str = f"| {month_names[mon]:<5} |"
@@ -1279,7 +1304,7 @@ def main():
     print(f"\n{'='*80}")
     print("STATISTICS BY YEAR (Scientific RMSD across all locs)")
     print(f"{'='*80}")
-    print(f"| {'Year':<4} | {'Meeus':<10} | {'Fourier':<10} | {'Wiki':<10} | {'WikiImp':<10} | {'MeeusFix':<10} |")
+    print(f"| {'Year':<4} | {'Meeus':<10} | {'Fourier':<10} | {'Wiki':<10} | {'WikiImp':<10} | {'MeeusPE':<10} |")
     print(f"|{'-'*6}|{'-'*12}|{'-'*12}|{'-'*12}|{'-'*12}|{'-'*12}|")
     for y in years:
         row_str = f"| {y:<4} |"
@@ -1332,11 +1357,11 @@ if __name__ == "__main__":
 
 首先从海量数据中提炼出核心指标。
 
-| 性能指标 (单位: 度) | MeeusFixed (含视差) | Meeus (无视差) | WikiImp | Fourier | Wikipedia |
+| 性能指标 (单位: 度) | MeeusPE (含视差) | Meeus (无视差) | WikiImp | Fourier | Wikipedia |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| 全局 RMSD | **0.0030** | 0.0036 | 0.0865 | 0.1265 | 0.1819 |
-| 95% 绝对误差 | **0.0058** | 0.0070 | 0.1738 | 0.2687 | 0.3703 |
-| 全局最大误差 | **0.0121** | 0.0145 | 0.2864 | 0.4853 | 0.6415 |
+| 全局 RMSD | **0.0028** | 0.0036 | 0.0865 | 0.1265 | 0.1819 |
+| 95% 绝对误差 | **0.0056** | 0.0070 | 0.1738 | 0.2687 | 0.3703 |
+| 全局最大误差 | **0.0122** | 0.0145 | 0.2864 | 0.4853 | 0.6415 |
 | 平均误差 (Bias) | **-0.0000** | 0.0020 | 0.0018 | 0.0041 | 0.0024 |
 
 |[![#~/img/astronomy/solar/solar-meeus_error_histogram.svg](/img/astronomy/solar/solar-meeus_error_histogram.svg)](/img/astronomy/solar/solar-meeus_error_histogram.svg)|
@@ -1349,23 +1374,23 @@ if __name__ == "__main__":
 |[![#~/img/astronomy/solar/solar-wikipedia_error_histogram.svg](/img/astronomy/solar/solar-wikipedia_error_histogram.svg)](/img/astronomy/solar/solar-wikipedia_error_histogram.svg)|
 | 维基百科算法误差分布直方图 |
 
-*   **MeeusFixed (含视差修正)** 展现了惊人的精度，其全局 RMSD 仅为 0.0030°。最关键的是，其平均误差为 $-1.8 \times 10^{-7}$，几乎为 0，进一步定量计算可知其系统误差显著性 $Z = -0.14$，其绝对值远远小于95%置信水平临界值 1.96，说明加入了视差修正后，消除了系统性偏差。
-*   **Meeus (无视差修正)** 的精度也非常高 (RMSD 0.0036°)，但存在一个约 **0.0020° 的正向平均误差**。这正是地心视差的影响（计算出的地心高度角总是略高于地表观测到的高度角）。这一对比有力地证明了在高精度计算中引入视差修正的必要性。
-*   **WikiImp (改进版维基百科算法)** 平均 RMSD 为 0.0710°，优于傅里叶算法，但仍远逊于 Meeus 算法。
-*   Meeus 算法的最差表现 (0.0121°) 依然比其他算法的**平均表现**好得多。
+*   **MeeusPE（视差＋章动黄赤交角）** 的全局 RMSD 为 **0.002824°**，95% 绝对误差为 **0.005626°**，平均误差仅 $-4.879 \times 10^{-7}$。站心视差与章动黄赤交角修正共同控制了系统偏差。
+*   **Meeus（不含这两项修正）** 的 RMSD 为 0.0036°，并存在约 **0.0020° 的正向平均误差**，主要来自计算地心高度角与地表站心高度角之间的视差。
+*   **WikiImp（改进版维基百科算法）** 的全局 RMSD 为 0.0865°，优于傅里叶级数和原始维基公式，但仍远逊于 MeeusPE。
+*   MeeusPE 的最大绝对误差为 **0.0122°**，仍比其他简化算法的典型误差小得多。
 
 #### 地理位置对比
 
-| 地点 | MeeusFixed (RMSD/Max) | Meeus (RMSD/Max) | WikiImp (RMSD/Max) | Fourier (RMSD/Max) | Wikipedia (RMSD/Max) |
+| 地点 | MeeusPE (RMSD/Max) | Meeus (RMSD/Max) | WikiImp (RMSD/Max) | Fourier (RMSD/Max) | Wikipedia (RMSD/Max) |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| Beijing | 0.0030 / 0.0115 | 0.0036 / 0.0138 | 0.0764 / 0.2127 | 0.1014 / 0.3704 | 0.1844 / 0.6270 |
-| Chongqing | 0.0031 / 0.0120 | 0.0037 / 0.0143 | 0.0747 / 0.2121 | 0.0956 / 0.3701 | 0.1676 / 0.6303 |
-| Singapore | 0.0031 / 0.0121 | 0.0036 / 0.0145 | 0.0681 / 0.2140 | 0.0795 / 0.3694 | 0.1244 / 0.6195 |
-| Sydney | 0.0031 / 0.0117 | 0.0036 / 0.0131 | 0.0798 / 0.2459 | 0.0899 / 0.3421 | 0.1734 / 0.6415 |
-| Stockholm | 0.0029 / 0.0100 | 0.0036 / 0.0124 | 0.0998 / 0.2864 | 0.1658 / 0.4818 | 0.2068 / 0.6344 |
-| South Pole | 0.0028 / 0.0073 | 0.0036 / 0.0098 | 0.1118 / 0.2735 | 0.1861 / 0.4853 | 0.2192 / 0.5670 |
+| Beijing | 0.0028 / 0.0119 | 0.0036 / 0.0138 | 0.0764 / 0.2127 | 0.1014 / 0.3704 | 0.1844 / 0.6270 |
+| Chongqing | 0.0030 / 0.0122 | 0.0037 / 0.0143 | 0.0747 / 0.2121 | 0.0956 / 0.3701 | 0.1676 / 0.6303 |
+| Singapore | 0.0031 / 0.0122 | 0.0036 / 0.0145 | 0.0681 / 0.2140 | 0.0795 / 0.3694 | 0.1244 / 0.6195 |
+| Sydney | 0.0029 / 0.0120 | 0.0036 / 0.0131 | 0.0798 / 0.2459 | 0.0899 / 0.3421 | 0.1734 / 0.6415 |
+| Stockholm | 0.0026 / 0.0103 | 0.0036 / 0.0124 | 0.0998 / 0.2864 | 0.1658 / 0.4818 | 0.2068 / 0.6344 |
+| South Pole | 0.0025 / 0.0073 | 0.0036 / 0.0098 | 0.1118 / 0.2735 | 0.1861 / 0.4853 | 0.2192 / 0.5670 |
 
-Meeus 算法具有完美的地理普适性，从赤道到极点都保持极高精度。加入视差修正后的 MeeusFixed 在所有地点均有一致的性能提升。
+MeeusPE 在赤道、中低纬城市、斯德哥尔摩和南极的 RMSD 均保持在 **0.0025°–0.0031°**，说明这一简化模型在测试地点和年份范围内具有稳定的角度精度。
 
 #### 年份对比
 
@@ -1373,7 +1398,7 @@ Meeus 算法具有完美的地理普适性，从赤道到极点都保持极高�
 
 | 方法 | 1975年 RMSD (°) | 2075年 RMSD (°) | 趋势分析 |
 | :--- | :--- | :--- | :--- |
-| MeeusFixed | 0.0029 | 0.0031 | 精度在百年尺度上保持极高稳定性。 |
+| MeeusPE | 0.0028 | 0.0033 | RMSD 始终保持在千分之三度量级。 |
 | Meeus | 0.0036 | 0.0039 | 稳定性同上，系统误差恒定存在。 |
 | WikiImp | 0.0565 | 0.0564 | 改进版算法引入了年份修正，保持了长期稳定。 |
 | Fourier | 0.0805 | 0.1350 | 误差随时间显著增加（增长约 68%）。 |
@@ -1383,17 +1408,27 @@ Meeus 算法包含了对地球轨道参数长期变化的修正项，因此其�
 
 #### 月份/季节维度分析
 
-*   **Meeus / MeeusFixed**: 月度 RMSD 波动极小，表现出极佳的稳定性。
-*   **Fourier**: 波动巨大，6月和12月表现较好（~0.05~0.06），但 3月和 9月 误差飙升至 0.16~0.18 左右。
-*   **Wikipedia**: 同样波动巨大，6月和12月较好（~0.06~0.07），但 3月和 9月 误差高达 0.25~0.26。
-*   **WikiImp**: 相比原始版有很大改进，但仍有季节性波动，6月最佳（0.0249），3月最差（0.1167）。
+*   **MeeusPE**：各月 RMSD 为 **0.0022°–0.0034°**，没有明显的季节性失控。
+*   **Fourier**：波动巨大，6月和12月表现较好（~0.05~0.06），但 3月和 9月 误差飙升至 0.16~0.18 左右。
+*   **Wikipedia**：同样波动巨大，6月和12月较好（~0.06~0.07），但 3月和 9月 误差高达 0.25~0.26。
+*   **WikiImp**：相比原始版有很大改进，但仍有季节性波动，6月最佳（0.0249），3月最差（0.1167）。
 
-这表明 Meeus 算法精确地模拟了地球公转的真实物理过程，而简化模型未能精确模拟地球在椭圆轨道上运动速度的变化，导致均时差和太阳赤纬的季节性变化计算不准。
+这表明，Meeus 的轨道参数与中心差展开能够较稳定地描述太阳赤纬和均时差，而简化模型对地球椭圆轨道运动的近似会引入明显的季节性误差。
+
+#### 日出日落与修正组合验证
+
+高度角误差并不能完全代表日出日落时刻的精度：在高纬度，太阳高度随时间变化较慢，相同的角度误差会被放大为更长的时间误差。为验证完整计算链，笔者进一步使用 Astropy 的站心、无折射太阳高度作为参照，对太阳中心穿越 $-0.83^\circ$ 的时刻逐日求根，并比较仅含视差、PE（视差＋章动黄赤交角）和 PANE（视差＋光行差＋章动黄经＋章动黄赤交角）三种组合。两个事件测试集均逐日计算而非抽样；极区单日过渡状态不纳入时刻 RMSD。
+
+| 测试集 | 仅视差 | PE | PANE |
+| :--- | ---: | ---: | ---: |
+| 高度角：6 地点、1975–2075 年、5,312,160 点，RMSD | 0.002996° | **0.002824°** | 0.003548° |
+| 日出日落：6 地点、1975–2075 年每天，368,900 个事件，RMSD | 1.047 s | **0.965 s** | 1.524 s |
+| 日出日落：85 个全球网格点、2025 年每天，46,418 个事件，RMSD | 2.878 s | 2.484 s | **1.652 s** |
+
+PE 在高度角和百年日出日落测试中均取得最小 RMSD，同时改善了全球网格结果，因此是所有相关程序统一采用的综合均衡方案。PANE 更偏向高纬地区：其全球网格 RMSD 和极区长尾更好，但在另外两套测试中出现回归。极区临界日仍可能把微小的角度误差放大为数十秒甚至更长的时间误差，因此这些结果不应被解释为全球统一的秒级精度保证。
 
 #### 结论
 
-**Meeus 算法**是一个基于天体力学的物理模型，在所有测试维度（时间、地点、季节）上都展现了压倒性的精度优势和稳定性。特别是 **MeeusFixed (含视差修正)** 版本，通过引入地心视差修正，消除了约 0.0020° 的系统误差，实现了 RMSD 0.0030° 的极致精度。这证明了在追求高精度数值计算时，物理模型的完整性至关重要。
+统一的 **MeeusPE** 实现以很短的解析公式同时覆盖太阳高度角、日出日落和白昼时长计算：站心视差消除了地心与地表观测之间的系统偏差，章动黄赤交角进一步改善了整体精度，而事件时刻的迭代避免了以正午参数近似全天的额外误差。完整重新计算表明，其高度角全局 RMSD 为 **0.002824°**，百年日出日落 RMSD 为 **0.965 秒**；所有表格与直方图均由这一实现生成。
 
-**WikiImp** 是笔者对维基百科算法的优化版本，详细介绍请参见[《优化 Wikipedia 太阳位置简化公式》](/2025/10/08/refining-the-sun-formula/)。它通过引入线性年份修正项，解决了长期漂移问题并提升了整体精度，但仍受限于物理模型的简化，无法达到 Meeus 的高度。
-
-**傅里叶级数算法**和**原始维基百科算法**则存在明显的局限性，仅适用于对精度要求不高且时间跨度较短的场景。
+**WikiImp** 是笔者对维基百科算法的优化版本，详细介绍请参见[《优化 Wikipedia 太阳位置简化公式》](/2025/10/08/refining-the-sun-formula/)。它通过引入线性年份修正项改善了长期漂移，但仍受限于物理模型的简化。**傅里叶级数算法**和**原始维基百科算法**则仅适用于对精度要求不高且时间跨度较短的场景。
