@@ -408,7 +408,7 @@ $$
 | [![#~/img/GTK-examples/pku-light-solarcalc-251221.webp](/img/GTK-examples/pku-light-solarcalc-251221.webp)](/img/GTK-examples/pku-light-solarcalc-251221.webp) | [![#~/img/GTK-examples/pku-dark-solarcalc-250621.webp](/img/GTK-examples/pku-dark-solarcalc-250621.webp)](/img/GTK-examples/pku-dark-solarcalc-250621.webp) |
 | :--: | :--: |
 | 太阳高度角计算器（浅色模式）| 太阳高度角计算器（深色模式）|
-| [![#~/img/GTK-examples/fetching-location-solarangle.webp](/img/GTK-examples/fetching-location-solarangle.webp)](/img/GTK-examples/fetching-location-solarangle.webp) | [![#~/img/GTK-examples/timezone-mismatch-solarcalc.webp](/img/GTK-examples/timezone-mismatch-solarcalc.webp)](/img/GTK-examples/timezone-mismatch-solarcalc.webp) |
+| [![#~/img/GTK-examples/fetching-location-solarcalc.webp](/img/GTK-examples/fetching-location-solarcalc.webp)](/img/GTK-examples/fetching-location-solarcalc.webp) | [![#~/img/GTK-examples/timezone-mismatch-solarcalc.webp](/img/GTK-examples/timezone-mismatch-solarcalc.webp)](/img/GTK-examples/timezone-mismatch-solarcalc.webp) |
 | 获取地理位置时的加载动画 | 提示与选择 |
 
 |[![#~/img/GTK-examples/sunrisesunset-pku-light.webp](/img/GTK-examples/sunrisesunset-pku-light.webp)](/img/GTK-examples/sunrisesunset-pku-light.webp)|[![#~/img/GTK-examples/sunrisesunset-pku-dark.webp](/img/GTK-examples/sunrisesunset-pku-dark.webp)](/img/GTK-examples/sunrisesunset-pku-dark.webp)|
