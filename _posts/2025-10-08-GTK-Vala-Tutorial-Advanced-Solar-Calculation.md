@@ -400,7 +400,9 @@ $$
 
 ### 效果
 
-笔者将上述算法应用于 GUI 程序中，结合 GTK4/Libadwaita/JSON-GLib等技术栈，制作了一个[太阳高度角计算器](https://github.com/wszqkzqk/FunValaGtkExamples/blob/master/solarcalc.vala)和一个[白昼时长计算器](https://github.com/wszqkzqk/FunValaGtkExamples/blob/master/daylengthadw.vala)，将计算结果可视化展示。两个程序均支持浅色和深色主题，并能自动从 IP 获取地理位置，自动识别时区，还支持导出 PNG、SVG、PDF 等格式的图表，以及 CSV 数据。
+笔者将上述算法应用于 GUI 程序中，结合 GTK4/Libadwaita/JSON-GLib等技术栈，制作了一个[太阳高度角计算器](https://github.com/wszqkzqk/FunValaGtkExamples/blob/master/solarcalc.vala)和一个[日出日落计算器](https://github.com/wszqkzqk/FunValaGtkExamples/blob/master/sunrisesunset.vala)，将计算结果可视化展示。两个程序均支持浅色和深色主题，并能自动从 IP 获取地理位置，自动识别时区，还支持导出 PNG、SVG、PDF 等格式的图表，以及 CSV 数据。
+
+日出日落计算器分别绘制全年日出、日落时刻的变化曲线，并以阴影标出每天的白昼时段；点击图表还可以查看所选日期的日出、日落时间和白昼时长。
 
 | [![#~/img/GTK-examples/pku-light-solarcalc-251221.webp](/img/GTK-examples/pku-light-solarcalc-251221.webp)](/img/GTK-examples/pku-light-solarcalc-251221.webp) | [![#~/img/GTK-examples/pku-dark-solarcalc-250621.webp](/img/GTK-examples/pku-dark-solarcalc-250621.webp)](/img/GTK-examples/pku-dark-solarcalc-250621.webp) |
 | :--: | :--: |
@@ -408,9 +410,9 @@ $$
 | [![#~/img/GTK-examples/fetching-location-solarangle.webp](/img/GTK-examples/fetching-location-solarangle.webp)](/img/GTK-examples/fetching-location-solarangle.webp) | [![#~/img/GTK-examples/timezone-mismatch-solarcalc.webp](/img/GTK-examples/timezone-mismatch-solarcalc.webp)](/img/GTK-examples/timezone-mismatch-solarcalc.webp) |
 | 获取地理位置时的加载动画 | 提示与选择 |
 
-|[![#~/img/GTK-examples/day-length-pku-light.webp](/img/GTK-examples/day-length-pku-light.webp)](/img/GTK-examples/day-length-pku-light.webp)|[![#~/img/GTK-examples/day-length-pku-dark.webp](/img/GTK-examples/day-length-pku-dark.webp)](/img/GTK-examples/day-length-pku-dark.webp)|
+|[![#~/img/GTK-examples/sunrisesunset-pku-light.webp](/img/GTK-examples/sunrisesunset-pku-light.webp)](/img/GTK-examples/sunrisesunset-pku-light.webp)|[![#~/img/GTK-examples/sunrisesunset-pku-dark.webp](/img/GTK-examples/sunrisesunset-pku-dark.webp)](/img/GTK-examples/sunrisesunset-pku-dark.webp)|
 |:----:|:----:|
-|白昼时长计算器（浅色模式）|白昼时长计算器（深色模式）|
+|日出日落计算器（浅色模式）|日出日落计算器（深色模式）|
 
 ### 太阳高度角计算
 
