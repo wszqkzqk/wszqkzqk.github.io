@@ -5,6 +5,7 @@ subtitle:   以 Meeus 算法为例的 Vala 数值计算探讨
 date:       2025-10-08
 author:     wszqkzqk
 header-img: img/Vala_Logo.svg
+table-fixed-layout: true
 header-mask: 0.49
 catalog:    true
 tags:       开源软件 GTK Vala 数值计算
