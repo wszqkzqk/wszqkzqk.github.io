@@ -297,21 +297,41 @@ $$
 \nu = M + C
 $$
 
-有了离心率和真近点角，就可以根据活力公式的变体，计算出以天文单位（AU）为单位的日地距离 $R$：
+有了离心率和真近点角，就可以根据椭圆轨道的极坐标方程，计算出以天文单位（AU）为单位的距离 $R$：
 
 $$
-R_\text{AU} = \frac{a(1 - e^2)}{1 + e \cos(\nu)}
+R_\text{EMB} = \frac{1 - e^2}{1 + e \cos(\nu)}
 $$
 
-其中 $a$ 是半长轴，对于日地距离，我们近似为 1 AU。最后，我们将它转换为公里（km）。
+其中半长轴近似取 1 AU。严格来说，二体开普勒轨道描述的是**地月系质心（EMB）**绕太阳的运动，因此 $R_\text{EMB}$ 是地月系质心到太阳的距离。为了得到地表观测者到太阳的**站心距离**，程序进一步引入两项修正：
+
+1.  **月球摄动修正（地月质心 $\to$ 地心）**：地球绕地月系质心作周期约 29.53 天（朔望月）、幅度约 4671 km 的运动。利用月球平距角 $D$ 将其投影到日地方向，即可将地月系质心距离修正为地心距离：
+
+    $$
+    D_\text{degrees} = 297.8501921 + 12.190749114398 d - 1.41064 \times 10^{-12} d^2 + 3.7596 \times 10^{-20} d^3
+    $$
+
+2.  **站心修正（地心 $\to$ 地表观测者）**：考虑地球半径 $R_\text{Earth}$（约 6371 km），太阳高度角越高，观测者离太阳越近。这里可直接复用前文算出的地心高度角正弦值 `elevation_sin`（即 $\sin\alpha_\text{geo}$），无需重复调用三角函数。
+
+综合计算公式如下（结果单位为千米，$149597870.7$ 为 1 AU 对应的千米数）：
+
+$$
+R_\text{topo} \approx 149597870.7 R_\text{EMB} - R_\text{Earth} \sin(\alpha_\text{geo}) + 4671 \cos(D)
+$$
 
 Vala 实现：
 ```vala
 double eccentricity = 0.016708634 - 1.15091e-09 * base_days_from_epoch - 9.497e-17 * base_days_sq;
 double true_anomaly_rad = mean_anomaly_rad + equation_of_center_deg * DEG2RAD;
-double distance_au = (1.0 - eccentricity * eccentricity) / (1.0 + eccentricity * Math.cos (true_anomaly_rad));
-// sun_distances[i] = distance_au * 149597870.7; // 转换为 km
+// Sun-(Earth+Moon) distance and then correct to Sun-Earth distance
+double distance_emb_au = (1.0 - eccentricity * eccentricity) / (1.0 + eccentricity * Math.cos (true_anomaly_rad));
+double moon_mean_elong_deg = 297.8501921 + 12.190749114398 * days_from_epoch - 1.41064e-12 * days_from_epoch_sq + 3.7596e-20 * days_from_epoch_cb;
+double moon_correction_km = 4671.0 * Math.cos (moon_mean_elong_deg * DEG2RAD);
+double topocentric_correction_km = 6371.0 * elevation_sin;
+sun_distances[i] = 149597870.7 * distance_emb_au - topocentric_correction_km + moon_correction_km;
 ```
+
+与 Astropy 对比（同样为 6 地点、1975–2075 年共 5,312,160 个整点），站心距离 RMSD 为 **2804 km**，95% 误差绝对值为 **5332 km**，最大误差绝对值为 **7611 km**，残差主要来自金星、木星等行星的长周期摄动；这些长期项在一天之内几乎不变，因此不影响对一天内早晚与中午日地距离变化趋势的判断。
 
 ## 应用二：计算日出日落时间及白昼时长
 
@@ -490,13 +510,17 @@ $$
             double hour_angle_rad = ((i + eqtime_minutes + tst_offset) / 4.0 - 180.0) * DEG2RAD;
             double elevation_sin = (sin_lat * declination_sin + cos_lat * declination_cos * Math.cos (hour_angle_rad)).clamp (-1.0, 1.0);
             double elevation_cos = Math.sqrt (1.0 - elevation_sin * elevation_sin); // non-negative in [-90 deg, +90 deg]
-            double geocentric_parallax_deg = 0.00244 * elevation_cos;
-            double true_elevation_deg = Math.asin (elevation_sin) * RAD2DEG - geocentric_parallax_deg;
-            sun_angles[i] = true_elevation_deg + calculate_refraction (true_elevation_deg, refraction_factor);
+            double geocentric_elevation_deg = Math.asin (elevation_sin) * RAD2DEG;
+            double topocentric_elevation_deg = geocentric_elevation_deg - 0.00244 * elevation_cos; // Geocentric parallax correction
+            sun_angles[i] = topocentric_elevation_deg + calculate_refraction (topocentric_elevation_deg, refraction_factor);
 
             double true_anomaly_rad = mean_anomaly_rad + equation_of_center_deg * DEG2RAD;
-            double distance_au = (1.0 - eccentricity * eccentricity) / (1.0 + eccentricity * Math.cos (true_anomaly_rad));
-            sun_distances[i] = distance_au * 149597870.7; // Convert AU to km
+            // Sun-(Earth+Moon) distance and then correct to Sun-Earth distance
+            double distance_emb_au = (1.0 - eccentricity * eccentricity) / (1.0 + eccentricity * Math.cos (true_anomaly_rad));
+            double moon_mean_elong_deg = 297.8501921 + 12.190749114398 * days_from_epoch - 1.41064e-12 * days_from_epoch_sq + 3.7596e-20 * days_from_epoch_cb;
+            double moon_correction_km = 4671.0 * Math.cos (moon_mean_elong_deg * DEG2RAD);
+            double topocentric_correction_km = 6371.0 * elevation_sin;
+            sun_distances[i] = 149597870.7 * distance_emb_au - topocentric_correction_km + moon_correction_km;
         }
     }
 
