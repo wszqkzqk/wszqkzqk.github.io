@@ -146,10 +146,10 @@ $$
 &+ 1.2740 \sin(2D - M') \quad (\text{出差：离心率摄动}) \\
 &+ 0.6583 \sin(2D) \quad (\text{二均差：切向力摄动}) \\
 &+ 0.2136 \sin(2M') \quad (\text{中心方程二阶项：椭圆轨道二阶修正}) \\
-&- 0.1856 \sin(M) \quad (\text{周年差：日地距离变化}) \\
+&- 0.1851 \sin(M) \quad (\text{周年差：日地距离变化}) \\
 &- 0.1143 \sin(2F) \quad (\text{黄道差：轨道倾角投影}) \\
 &+ 0.0588 \sin(2D - 2M') \quad (\text{出差二阶项}) \\
-&+ 0.0572 \sin(2D - M - M') \quad (\text{地球离心率导致出差的周年变化}) \\
+&+ 0.0571 \sin(2D - M - M') \quad (\text{地球离心率导致出差的周年变化}) \\
 &+ 0.0533 \sin(2D + M') \quad (\text{出差变体}) \\
 &+ 0.0458 \sin(2D - M) \quad (\text{太阳周年运动的调制项}) \\
 &- 0.0409 \sin(M - M') \quad (\text{日、月近点角耦合项}) \\
@@ -166,11 +166,11 @@ $$
 
 **黄纬修正 ($\Sigma_b$)**：
 
-这里不仅包含了摄动项，还直接体现了月球轨道的几何特征。第一项系数 $5.1282^\circ$ 主要对应月球轨道相对于黄道的平均**倾角 (Inclination)**（约为 $5.145^\circ$）。由于 $F$ 包含了**交点退行 (Regression of nodes)** 的影响（即升交点在黄道上向西移动，周期约 18.6 年），这一项描述了月球在黄道面上下摆动的基本运动。
+这里不仅包含了摄动项，还直接体现了月球轨道的几何特征。第一项系数 $5.1281^\circ$ 主要对应月球轨道相对于黄道的平均**倾角 (Inclination)**（约为 $5.145^\circ$）。由于 $F$ 包含了**交点退行 (Regression of nodes)** 的影响（即升交点在黄道上向西移动，周期约 18.6 年），这一项描述了月球在黄道面上下摆动的基本运动。
 
 $$
 \begin{aligned}
-\Sigma_b = &+ 5.1282 \sin(F) \\
+\Sigma_b = &+ 5.1281 \sin(F) \\
 &+ 0.2806 \sin(M' + F) \\
 &+ 0.2777 \sin(M' - F) \\
 &+ 0.1732 \sin(2D - F) \\
@@ -213,14 +213,14 @@ $$
 $$
 \begin{aligned}
 r_{geo} = &\, 385000.6 \quad (\text{时间平均距离}) \\
-&- 20905.0 \cos(M') \quad (\text{椭圆轨道主项}) \\
-&- 3699.0 \cos(2D - M') \quad (\text{出差项}) \\
+&- 20905.4 \cos(M') \quad (\text{椭圆轨道主项}) \\
+&- 3699.1 \cos(2D - M') \quad (\text{出差项}) \\
 &- 2956.0 \cos(2D) \quad (\text{二均差项}) \\
-&- 570.0 \cos(2M') \quad (\text{椭圆轨道二阶项}) \\
-&+ 246.0 \cos(2D - 2M') \quad (\text{出差二阶项}) \\
-&- 205.0 \cos(2D - M) \quad (\text{地球离心率导致二均差的周年变化}) \\
-&- 171.0 \cos(2D + M') \quad (\text{出差变体}) \\
-&- 152.0 \cos(2D - M - M') \quad (\text{地球离心率导致出差的周年变化}) \\
+&- 569.9 \cos(2M') \quad (\text{椭圆轨道二阶项}) \\
+&+ 246.2 \cos(2D - 2M') \quad (\text{出差二阶项}) \\
+&- 204.6 \cos(2D - M) \quad (\text{地球离心率导致二均差的周年变化}) \\
+&- 170.7 \cos(2D + M') \quad (\text{出差变体}) \\
+&- 152.1 \cos(2D - M - M') \quad (\text{地球离心率导致出差的周年变化}) \\
 &- 129.6 \cos(M - M') \quad (\text{日、月近点角耦合项}) \\
 &+ 108.7 \cos(D) \quad (\text{朔望周期距离项}) \\
 &+ 104.8 \cos(M + M') \quad (\text{日、月近点角联合项})
@@ -229,8 +229,8 @@ $$
 
 这个公式清晰地展示了地月距离的变化规律：
 *   **常数项 $385000.6$ km**：对应月球的时间平均距离。注意，这不同于月球轨道的半长轴 384399 km，在纯开普勒椭圆轨道中，时间平均距离比半长轴大，因为月球在远地点停留时间更长。对于理想的开普勒椭圆轨道，时间平均距离为 $a(1 + e^2/2)$，其中 $a$ 为半长轴，$e$ 为离心率。月球还额外受到了太阳引力的摄动，因此实际的时间平均距离在此基础上还有所增加。
-*   **$\cos(M')$ 项（系数 $-20905.0$ km）**：这是最大的变化项，反映了月球在自身椭圆轨道上运动引起的距离变化。在近地点时 $M' \approx 0$，$\cos(M') \approx 1$，距离减小约 20905 km；在远地点时 $M' \approx 180°$，$\cos(M') \approx -1$，距离增大约 20905 km。这一项完美体现了月球轨道的离心率效应。
-*   **$\cos(2D - M')$ 项（系数 $-3699.0$ km）**：出差效应对距离的贡献，反映了太阳引力对月球轨道离心率的周期性调制。
+*   **$\cos(M')$ 项（系数 $-20905.4$ km）**：这是最大的变化项，反映了月球在自身椭圆轨道上运动引起的距离变化。在近地点时 $M' \approx 0$，$\cos(M') \approx 1$，距离减小约 20905 km；在远地点时 $M' \approx 180°$，$\cos(M') \approx -1$，距离增大约 20905 km。这一项完美体现了月球轨道的离心率效应。
+*   **$\cos(2D - M')$ 项（系数 $-3699.1$ km）**：出差效应对距离的贡献，反映了太阳引力对月球轨道离心率的周期性调制。
 *   **$\cos(2D)$ 项（系数 $-2956.0$ km）**：二均差效应的距离分量，与月球相对于太阳的位置（朔望/上下弦）直接相关。
 *   **其他项**：更精细的摄动修正，包括椭圆轨道的二阶修正、周年差等。
 
@@ -381,7 +381,7 @@ chmod +x lunarcalc.vala
 | :--- | ---: | ---: | ---: | ---: |
 | 北京 | 885,360 | 0.0215 | 88.29 | 0.0032 |
 | 重庆 | 885,360 | 0.0225 | 88.29 | 0.0036 |
-| 新加坡 | 885,360 | 0.0240 | 88.30 | 0.0040 |
+| 新加坡 | 885,360 | 0.0240 | 88.29 | 0.0040 |
 | 悉尼 | 885,360 | 0.0221 | 88.29 | 0.0035 |
 | 斯德哥尔摩 | 885,360 | 0.0197 | 88.29 | 0.0025 |
 | 南极点 | 885,360 | 0.0186 | 88.29 | 0.0017 |
@@ -390,8 +390,8 @@ chmod +x lunarcalc.vala
 
 | 评估指标 | 均方根偏差 (RMSD) | 95% 分位数误差绝对值 (95% Abs) | 最大误差绝对值 (Max Abs) | 误差平均值 (Mean Error) |
 | :--- | ---: | ---: | ---: | ---: |
-| 高度角 (°) | 0.0215 | 0.0428 | 0.1184 | $-1.08 \times 10^{-4}$ |
-| 地月距离 (km) | 88.29 | 169.61 | 363.45 | 0.0693 |
+| 高度角 (°) | 0.0215 | 0.0427 | 0.1188 | $-1.08 \times 10^{-4}$ |
+| 地月距离 (km) | 88.29 | 169.53 | 364.17 | 0.0694 |
 | 月相 (照明度) | 0.0032 | 0.0065 | 0.0090 | $6.83 \times 10^{-6}$ |
 
 | [![#~/img/astronomy/lunar/lunar-error-histograms.svg](/img/astronomy/lunar/lunar-error-histograms.svg)](/img/astronomy/lunar/lunar-error-histograms.svg) |
@@ -877,7 +877,7 @@ public class LunarCalc : Adw.Application {
 
     /**
      * Calculates Moon elevation angles and phases for each minute of the day.
-     * Includes parallax correction. No atmospheric refraction.
+     * Includes parallax and atmospheric refraction corrections.
      *
      * @param latitude_rad Latitude in radians.
      * @param longitude_deg Longitude in degrees.
@@ -930,17 +930,17 @@ public class LunarCalc : Adw.Application {
                 + 1.2740 * Math.sin (2 * mean_elongation_rad - moon_mean_anomaly_rad)
                 + 0.6583 * Math.sin (2 * mean_elongation_rad)
                 + 0.2136 * Math.sin (2 * moon_mean_anomaly_rad)
-                - 0.1856 * Math.sin (sun_mean_anomaly_rad)
+                - 0.1851 * Math.sin (sun_mean_anomaly_rad)
                 - 0.1143 * Math.sin (2 * moon_argument_of_latitude_rad)
                 + 0.0588 * Math.sin (2 * mean_elongation_rad - 2 * moon_mean_anomaly_rad)
-                + 0.0572 * Math.sin (2 * mean_elongation_rad - sun_mean_anomaly_rad - moon_mean_anomaly_rad)
+                + 0.0571 * Math.sin (2 * mean_elongation_rad - sun_mean_anomaly_rad - moon_mean_anomaly_rad)
                 + 0.0533 * Math.sin (2 * mean_elongation_rad + moon_mean_anomaly_rad)
                 + 0.0458 * Math.sin (2 * mean_elongation_rad - sun_mean_anomaly_rad)
                 - 0.0409 * Math.sin (sun_mean_anomaly_rad - moon_mean_anomaly_rad)
                 - 0.0347 * Math.sin (mean_elongation_rad)
                 - 0.0304 * Math.sin (sun_mean_anomaly_rad + moon_mean_anomaly_rad);
 
-            double geocentric_ecliptic_latitude_deg = 5.1282 * Math.sin (moon_argument_of_latitude_rad)
+            double geocentric_ecliptic_latitude_deg = 5.1281 * Math.sin (moon_argument_of_latitude_rad)
                 + 0.2806 * Math.sin (moon_mean_anomaly_rad + moon_argument_of_latitude_rad)
                 + 0.2777 * Math.sin (moon_mean_anomaly_rad - moon_argument_of_latitude_rad)
                 + 0.1732 * Math.sin (2 * mean_elongation_rad - moon_argument_of_latitude_rad)
@@ -949,14 +949,14 @@ public class LunarCalc : Adw.Application {
                 + 0.0326 * Math.sin (2 * mean_elongation_rad + moon_argument_of_latitude_rad);
 
             double geocentric_dist_km = 385000.6
-                - 20905.0 * Math.cos (moon_mean_anomaly_rad)
-                - 3699.0 * Math.cos (2 * mean_elongation_rad - moon_mean_anomaly_rad)
+                - 20905.4 * Math.cos (moon_mean_anomaly_rad)
+                - 3699.1 * Math.cos (2 * mean_elongation_rad - moon_mean_anomaly_rad)
                 - 2956.0 * Math.cos (2 * mean_elongation_rad)
-                - 570.0 * Math.cos (2 * moon_mean_anomaly_rad)
-                + 246.0 * Math.cos (2 * mean_elongation_rad - 2 * moon_mean_anomaly_rad)
-                - 205.0 * Math.cos (2 * mean_elongation_rad - sun_mean_anomaly_rad)
-                - 171.0 * Math.cos (2 * mean_elongation_rad + moon_mean_anomaly_rad)
-                - 152.0 * Math.cos (2 * mean_elongation_rad - sun_mean_anomaly_rad - moon_mean_anomaly_rad)
+                - 569.9 * Math.cos (2 * moon_mean_anomaly_rad)
+                + 246.2 * Math.cos (2 * mean_elongation_rad - 2 * moon_mean_anomaly_rad)
+                - 204.6 * Math.cos (2 * mean_elongation_rad - sun_mean_anomaly_rad)
+                - 170.7 * Math.cos (2 * mean_elongation_rad + moon_mean_anomaly_rad)
+                - 152.1 * Math.cos (2 * mean_elongation_rad - sun_mean_anomaly_rad - moon_mean_anomaly_rad)
                 - 129.6 * Math.cos (sun_mean_anomaly_rad - moon_mean_anomaly_rad)
                 + 108.7 * Math.cos (mean_elongation_rad)
                 + 104.8 * Math.cos (sun_mean_anomaly_rad + moon_mean_anomaly_rad);
@@ -1095,7 +1095,7 @@ public class LunarCalc : Adw.Application {
 
         if (x >= MARGIN_LEFT && x <= width - MARGIN_RIGHT && y >= MARGIN_TOP && y <= height - MARGIN_BOTTOM && n_press == 1) {
             clicked_time_hours = (x - MARGIN_LEFT) / chart_width * 24.0;
-            int time_minutes = (int) (clicked_time_hours * 60);
+            int time_minutes = (int) (clicked_time_hours * 60) % RESOLUTION_PER_MIN;
             corresponding_angle = moon_angles[time_minutes];
             double phase = moon_phases[time_minutes];
             double elongation = moon_elongations[time_minutes];

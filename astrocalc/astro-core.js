@@ -177,17 +177,17 @@ export class LunarCalculator {
                 + 1.2740 * Math.sin(2 * D - Mm)
                 + 0.6583 * Math.sin(2 * D)
                 + 0.2136 * Math.sin(2 * Mm)
-                - 0.1856 * Math.sin(M)
+                - 0.1851 * Math.sin(M)
                 - 0.1143 * Math.sin(2 * F)
                 + 0.0588 * Math.sin(2 * D - 2 * Mm)
-                + 0.0572 * Math.sin(2 * D - M - Mm)
+                + 0.0571 * Math.sin(2 * D - M - Mm)
                 + 0.0533 * Math.sin(2 * D + Mm)
                 + 0.0458 * Math.sin(2 * D - M)
                 - 0.0409 * Math.sin(M - Mm)
                 - 0.0347 * Math.sin(D)
                 - 0.0304 * Math.sin(M + Mm);
 
-            const eclLat = 5.1282 * Math.sin(F)
+            const eclLat = 5.1281 * Math.sin(F)
                 + 0.2806 * Math.sin(Mm + F)
                 + 0.2777 * Math.sin(Mm - F)
                 + 0.1732 * Math.sin(2 * D - F)
@@ -195,9 +195,9 @@ export class LunarCalculator {
                 + 0.0463 * Math.sin(2 * D - Mm - F)
                 + 0.0326 * Math.sin(2 * D + F);
 
-            const dist = 385000.6 - 20905.0 * Math.cos(Mm) - 3699.0 * Math.cos(2 * D - Mm) - 2956.0 * Math.cos(2 * D)
-                - 570.0 * Math.cos(2 * Mm) + 246.0 * Math.cos(2 * D - 2 * Mm) - 205.0 * Math.cos(2 * D - M)
-                - 171.0 * Math.cos(2 * D + Mm) - 152.0 * Math.cos(2 * D - M - Mm)
+            const dist = 385000.6 - 20905.4 * Math.cos(Mm) - 3699.1 * Math.cos(2 * D - Mm) - 2956.0 * Math.cos(2 * D)
+                - 569.9 * Math.cos(2 * Mm) + 246.2 * Math.cos(2 * D - 2 * Mm) - 204.6 * Math.cos(2 * D - M)
+                - 170.7 * Math.cos(2 * D + Mm) - 152.1 * Math.cos(2 * D - M - Mm)
                 - 129.6 * Math.cos(M - Mm) + 108.7 * Math.cos(D) + 104.8 * Math.cos(M + Mm);
             
             const parallaxSin = 6378.137 / dist;
